@@ -14,9 +14,21 @@ enum Role {
 }
 
 model User {
-  id           String   @id @default(uuid()) @db.Uuid
-  email        String   @unique
+  id           String      @id @default(uuid()) @db.Uuid
+  email        String      @unique
   passwordHash String
-  role         Role     @default(STUDENT)
-  createdAt    DateTime @default(now()) @db.Timestamptz(3)
+  role         Role        @default(STUDENT)
+  createdAt    DateTime    @default(now()) @db.Timestamptz(3)
+  workspaces   Workspace[]
+}
+
+model Workspace {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String   @db.VarChar(100)
+  ownerId   String   @db.Uuid
+  owner     User     @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @default(now()) @updatedAt @db.Timestamptz(3)
+
+  @@index([ownerId, createdAt])
 }
