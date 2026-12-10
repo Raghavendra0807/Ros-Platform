@@ -14,12 +14,12 @@ powershell -ExecutionPolicy Bypass -File .\docker\scripts\run-acceptance-tests.p
 - Reuses `/usr/local/bin/verify-ros-env.sh`, `/usr/local/bin/verify-ros-gui.sh`, and `/usr/local/bin/verify-ros-gz-bridge.sh` inside the running containers.
 - Validates Compose config, M4 hardening (`read_only: true`, `cap_drop: [ALL]`, `no-new-privileges:true`, `127.0.0.1:6080`), UID/GID `1000` volume persistence, noVNC HTTP `200`, `ROS_DOMAIN_ID` isolation (`51` vs `52`), and offline `kubectl kustomize` rendering.
 
-### Completed & Remaining Host Actions
+### Completed Host Actions
 - [x] Authenticated with Docker Hub and ran `docker scout cves --only-severity critical,high` on both images:
   - `scalable-ros/ros2-dev:humble-m1` (`902` packages): `22C / 512H` (`522` from `linux 5.15.0-204.214` kernel headers with no upstream fix; `10H` from Ubuntu Jammy `python3-*` `.deb` packages; `2H` fixable via `apt-get upgrade` in `glibc` `2.35-0ubuntu3.18` and `dbus` `1.12.20-2ubuntu4.1`).
   - `scalable-ros/ros2-gui:humble-m2` (`2,287` packages): `31C / 567H` (`522` from `linux 5.15.0-204.214`; `dbus` already updated during GUI build; remaining `9C / 45H` delta from Ubuntu Jammy `python3-*` and Ruby stdlib packages required by `ros-humble-ros-gz`, `ros-humble-rviz2`, `ign`, and `novnc`).
   - Mitigated at runtime by `USER ros` (`1000:1000`), `read_only: true`, `cap_drop: [ALL]`, `no-new-privileges:true`, and `127.0.0.1`-only port binding.
-- [ ] Open `http://127.0.0.1:6080/vnc.html` in a browser and confirm interactive `fluxbox`, `rviz2`, and `ign gazebo` rendering over noVNC.
+- [x] Opened `http://127.0.0.1:6080/vnc.html` in Chrome and visually confirmed interactive `fluxbox`, `rviz2`, and `ign gazebo` rendering over noVNC.
 
 ---
 
