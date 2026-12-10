@@ -1,0 +1,107 @@
+# VALIDATION-ONLY PROPOSED SPEC
+# Compatibility reference for scalable-ros/ros2-dev:humble-m1 (M1/M4).
+# Owned by Docker/Linux/ROS team as an interface reference; Kubernetes team owns production manifests.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: ros2-ws-pvc-example
+  labels:
+    app.kubernetes.io/part-of: scalable-ros
+    com.scalableros.subsystem: docker-linux-ros
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 20Gi
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: scalable-ros-ws-validation
+  labels:
+    app.kubernetes.io/name: scalable-ros-ws
+    app.kubernetes.io/part-of: scalable-ros
+    com.scalableros.subsystem: docker-linux-ros
+    com.scalableros.role: workspace
+spec:
+  automountServiceAccountToken: false
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    runAsGroup: 1000
+    fsGroup: 1000
+    fsGroupChangePolicy: OnRootMismatch
+    seccompProfile:
+      type: RuntimeDefault
+  containers:
+    - name: ros-workspace
+      image: scalable-ros/ros2-dev:humble-m1
+      imagePullPolicy: IfNotPresent
+      env:
+        - name: ROS_DISTRO
+          value: "humble"
+        - name: ROS_DOMAIN_ID
+          value: "0"
+        - name: ROS_WORKSPACE_DIR
+          value: "/home/ros/ros2_ws"
+      securityContext:
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        capabilities:
+          drop:
+            - ALL
+      resources:
+        requests:
+          cpu: "500m"
+          memory: "512Mi"
+        limits:
+          cpu: "2"
+          memory: "2Gi"
+      startupProbe:
+        exec:
+          command:
+            - /usr/local/bin/ros-healthcheck.sh
+        initialDelaySeconds: 2
+        periodSeconds: 5
+        timeoutSeconds: 5
+        failureThreshold: 6
+      readinessProbe:
+        exec:
+          command:
+            - /usr/local/bin/ros-healthcheck.sh
+        periodSeconds: 15
+        timeoutSeconds: 5
+        failureThreshold: 3
+      livenessProbe:
+        exec:
+          command:
+            - /usr/local/bin/ros-healthcheck.sh
+        periodSeconds: 30
+        timeoutSeconds: 5
+        failureThreshold: 3
+      volumeMounts:
+        - name: ros2-ws
+          mountPath: /home/ros/ros2_ws
+        - name: tmp
+          mountPath: /tmp
+        - name: ros-home
+          mountPath: /home/ros/.ros
+        - name: ros-cache
+          mountPath: /home/ros/.cache
+  volumes:
+    - name: ros2-ws
+      persistentVolumeClaim:
+        claimName: ros2-ws-pvc-example
+    - name: tmp
+      emptyDir:
+        sizeLimit: 256Mi
+    - name: ros-home
+      emptyDir:
+        sizeLimit: 128Mi
+    - name: ros-cache
+      emptyDir:
+        sizeLimit: 64Mi

@@ -1,0 +1,92 @@
+services:
+  ros-workspace:
+    build:
+      context: ./ros-dev
+      dockerfile: Dockerfile
+      args:
+        ROS_DISTRO: ${ROS_DISTRO:-humble}
+    image: ${ROS_IMAGE_NAME:-scalable-ros/ros2-dev}:${ROS_IMAGE_TAG:-humble-m1}
+    container_name: ${ROS_CONTAINER_NAME:-scalable-ros-ws}
+    init: true
+    stdin_open: true
+    tty: true
+    mem_limit: ${ROS_MEM_LIMIT:-2g}
+    cpus: ${ROS_CPU_LIMIT:-2.0}
+    pids_limit: ${ROS_PIDS_LIMIT:-256}
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,exec,mode=1777,size=256m
+      - /home/ros/.ros:rw,nosuid,nodev,uid=1000,gid=1000,mode=0755,size=128m
+      - /home/ros/.cache:rw,nosuid,nodev,uid=1000,gid=1000,mode=0755,size=64m
+    environment:
+      ROS_DISTRO: ${ROS_DISTRO:-humble}
+      ROS_DOMAIN_ID: ${ROS_DOMAIN_ID:-0}
+      ROS_WORKSPACE_DIR: /home/ros/ros2_ws
+    volumes:
+      - ros2_ws_data:/home/ros/ros2_ws
+    labels:
+      com.scalableros.managed: "true"
+      com.scalableros.subsystem: "docker-linux-ros"
+      com.scalableros.role: "workspace"
+      com.scalableros.milestone: "1"
+    restart: unless-stopped
+
+  ros-gui:
+    profiles:
+      - gui
+    build:
+      context: ./ros-gui
+      dockerfile: Dockerfile
+      args:
+        BASE_IMAGE: ${ROS_IMAGE_NAME:-scalable-ros/ros2-dev}:${ROS_IMAGE_TAG:-humble-m1}
+    image: ${ROS_GUI_IMAGE_NAME:-scalable-ros/ros2-gui}:${ROS_GUI_IMAGE_TAG:-humble-m2}
+    container_name: ${ROS_GUI_CONTAINER_NAME:-scalable-ros-gui}
+    init: true
+    stdin_open: true
+    tty: true
+    shm_size: "1gb"
+    mem_limit: ${ROS_GUI_MEM_LIMIT:-4g}
+    cpus: ${ROS_GUI_CPU_LIMIT:-4.0}
+    pids_limit: ${ROS_GUI_PIDS_LIMIT:-512}
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,exec,mode=1777,size=256m
+      - /home/ros/.ros:rw,nosuid,nodev,uid=1000,gid=1000,mode=0755,size=128m
+      - /home/ros/.ignition:rw,nosuid,nodev,uid=1000,gid=1000,mode=0755,size=128m
+      - /home/ros/.sdformat:rw,nosuid,nodev,uid=1000,gid=1000,mode=0755,size=16m
+      - /home/ros/.fluxbox:rw,nosuid,nodev,uid=1000,gid=1000,mode=0755,size=16m
+      - /home/ros/.vnc:rw,nosuid,nodev,uid=1000,gid=1000,mode=0700,size=8m
+      - /home/ros/.config:rw,nosuid,nodev,uid=1000,gid=1000,mode=0755,size=32m
+      - /home/ros/.cache:rw,nosuid,nodev,uid=1000,gid=1000,mode=0755,size=64m
+    ports:
+      - "127.0.0.1:${NOVNC_PORT:-6080}:6080"
+    environment:
+      ROS_DISTRO: ${ROS_DISTRO:-humble}
+      ROS_DOMAIN_ID: ${ROS_DOMAIN_ID:-0}
+      ROS_WORKSPACE_DIR: /home/ros/ros2_ws
+      DISPLAY: ":1"
+      VNC_RESOLUTION: ${VNC_RESOLUTION:-1920x1080x24}
+      NOVNC_PORT: "6080"
+      VNC_PASSWORD: ${VNC_PASSWORD:-scalableros}
+      LIBGL_ALWAYS_SOFTWARE: ${LIBGL_ALWAYS_SOFTWARE:-1}
+      QT_X11_NO_MITSHM: "1"
+    volumes:
+      - ros2_ws_data:/home/ros/ros2_ws
+    labels:
+      com.scalableros.managed: "true"
+      com.scalableros.subsystem: "docker-linux-ros"
+      com.scalableros.role: "workspace-gui"
+      com.scalableros.milestone: "2"
+    restart: unless-stopped
+
+volumes:
+  ros2_ws_data:
+    driver: local

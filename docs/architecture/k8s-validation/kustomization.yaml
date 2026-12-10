@@ -1,0 +1,7 @@
+# VALIDATION-ONLY PROPOSED SPEC
+# Compatibility reference for the Kubernetes/EKS team; NOT a production deployment.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ros-workspace-pod.yaml
+  - ros-gui-pod.yaml

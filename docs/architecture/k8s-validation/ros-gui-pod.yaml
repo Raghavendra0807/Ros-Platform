@@ -1,0 +1,161 @@
+# VALIDATION-ONLY PROPOSED SPEC
+# Compatibility reference for scalable-ros/ros2-gui:humble-m2 (M2/M3-A/M4).
+# Requires an external Secret (e.g., ros-gui-vnc-secret with key "password") provisioned by Backend/Ops.
+apiVersion: v1
+kind: Service
+metadata:
+  name: scalable-ros-gui-validation
+  labels:
+    app.kubernetes.io/name: scalable-ros-gui
+    app.kubernetes.io/part-of: scalable-ros
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: scalable-ros-gui
+  ports:
+    - name: novnc
+      port: 6080
+      targetPort: 6080
+      protocol: TCP
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: scalable-ros-gui-validation
+  labels:
+    app.kubernetes.io/name: scalable-ros-gui
+    app.kubernetes.io/part-of: scalable-ros
+    com.scalableros.subsystem: docker-linux-ros
+    com.scalableros.role: workspace-gui
+spec:
+  automountServiceAccountToken: false
+  securityContext:
+    runAsNonRoot: true
+    runAsUser: 1000
+    runAsGroup: 1000
+    fsGroup: 1000
+    fsGroupChangePolicy: OnRootMismatch
+    seccompProfile:
+      type: RuntimeDefault
+  containers:
+    - name: ros-gui
+      image: scalable-ros/ros2-gui:humble-m2
+      imagePullPolicy: IfNotPresent
+      ports:
+        - name: novnc
+          containerPort: 6080
+          protocol: TCP
+      env:
+        - name: ROS_DISTRO
+          value: "humble"
+        - name: ROS_DOMAIN_ID
+          value: "0"
+        - name: ROS_WORKSPACE_DIR
+          value: "/home/ros/ros2_ws"
+        - name: DISPLAY
+          value: ":1"
+        - name: VNC_RESOLUTION
+          value: "1920x1080x24"
+        - name: NOVNC_PORT
+          value: "6080"
+        - name: VNC_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              name: ros-gui-vnc-secret
+              key: password
+        - name: LIBGL_ALWAYS_SOFTWARE
+          value: "1"
+        - name: QT_X11_NO_MITSHM
+          value: "1"
+      securityContext:
+        allowPrivilegeEscalation: false
+        readOnlyRootFilesystem: true
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        capabilities:
+          drop:
+            - ALL
+      resources:
+        requests:
+          cpu: "1"
+          memory: "2Gi"
+        limits:
+          cpu: "4"
+          memory: "5Gi"
+      startupProbe:
+        exec:
+          command:
+            - /usr/local/bin/ros-gui-healthcheck.sh
+        initialDelaySeconds: 3
+        periodSeconds: 5
+        timeoutSeconds: 10
+        failureThreshold: 6
+      readinessProbe:
+        exec:
+          command:
+            - /usr/local/bin/ros-gui-healthcheck.sh
+        periodSeconds: 15
+        timeoutSeconds: 10
+        failureThreshold: 3
+      livenessProbe:
+        exec:
+          command:
+            - /usr/local/bin/ros-gui-healthcheck.sh
+        periodSeconds: 30
+        timeoutSeconds: 10
+        failureThreshold: 3
+      volumeMounts:
+        - name: ros2-ws
+          mountPath: /home/ros/ros2_ws
+        - name: dshm
+          mountPath: /dev/shm
+        - name: tmp
+          mountPath: /tmp
+        - name: ros-home
+          mountPath: /home/ros/.ros
+        - name: ros-ignition
+          mountPath: /home/ros/.ignition
+        - name: ros-sdformat
+          mountPath: /home/ros/.sdformat
+        - name: ros-fluxbox
+          mountPath: /home/ros/.fluxbox
+        - name: ros-vnc
+          mountPath: /home/ros/.vnc
+        - name: ros-config
+          mountPath: /home/ros/.config
+        - name: ros-cache
+          mountPath: /home/ros/.cache
+  volumes:
+    - name: ros2-ws
+      persistentVolumeClaim:
+        claimName: ros2-ws-pvc-example
+    - name: dshm
+      emptyDir:
+        medium: Memory
+        sizeLimit: 1Gi
+    - name: tmp
+      emptyDir:
+        sizeLimit: 256Mi
+    - name: ros-home
+      emptyDir:
+        sizeLimit: 128Mi
+    - name: ros-ignition
+      emptyDir:
+        sizeLimit: 128Mi
+    - name: ros-sdformat
+      emptyDir:
+        sizeLimit: 16Mi
+    - name: ros-fluxbox
+      emptyDir:
+        sizeLimit: 16Mi
+    - name: ros-vnc
+      emptyDir:
+        medium: Memory
+        sizeLimit: 8Mi
+    - name: ros-config
+      emptyDir:
+        sizeLimit: 32Mi
+    - name: ros-cache
+      emptyDir:
+        sizeLimit: 64Mi
