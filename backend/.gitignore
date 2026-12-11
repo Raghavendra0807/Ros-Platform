@@ -1,0 +1,5 @@
+
+# NestJS Observe key pair
+.env
+*.tsbuildinfo
+/src/generated/prisma/
