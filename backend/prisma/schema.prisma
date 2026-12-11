@@ -4,6 +4,7 @@ generator client {
   moduleFormat        = "esm"
   importFileExtension = "js"
 }
+
 datasource db {
   provider = "postgresql"
 }
@@ -11,6 +12,16 @@ datasource db {
 enum Role {
   STUDENT
   ADMIN
+}
+
+enum WorkspaceStatus {
+  PROVISIONING
+  STARTING
+  READY
+  STOPPING
+  STOPPED
+  FAILED
+  DELETING
 }
 
 model User {
@@ -23,12 +34,13 @@ model User {
 }
 
 model Workspace {
-  id        String   @id @default(uuid()) @db.Uuid
-  name      String   @db.VarChar(100)
-  ownerId   String   @db.Uuid
-  owner     User     @relation(fields: [ownerId], references: [id], onDelete: Restrict)
-  createdAt DateTime @default(now()) @db.Timestamptz(3)
-  updatedAt DateTime @default(now()) @updatedAt @db.Timestamptz(3)
+  id        String          @id @default(uuid()) @db.Uuid
+  name      String          @db.VarChar(100)
+  ownerId   String          @db.Uuid
+  owner     User            @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  status    WorkspaceStatus @default(STOPPED)
+  createdAt DateTime        @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime        @default(now()) @updatedAt @db.Timestamptz(3)
 
   @@index([ownerId, createdAt])
 }

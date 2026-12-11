@@ -4,6 +4,8 @@ import {
   ForbiddenException,
   Get,
   Header,
+  HttpCode,
+  HttpStatus,
   Param,
   Post,
   UseGuards,
@@ -18,6 +20,7 @@ import {
 import { WorkspacesService } from './workspaces.service.js';
 
 const workspaceIdSchema = z.uuid();
+const workspaceActionSchema = z.strictObject({}).optional();
 
 @Controller('workspaces')
 @UseGuards(AuthenticationGuard)
@@ -45,6 +48,28 @@ export class WorkspacesController {
     @Param('id', { schema: workspaceIdSchema }) workspaceId: string,
   ) {
     return this.workspaces.getById(this.studentId(user), workspaceId);
+  }
+
+  @Post(':id/start')
+  @HttpCode(HttpStatus.ACCEPTED)
+  @Header('Cache-Control', 'no-store')
+  start(
+    @CurrentUser() user: AuthenticatedProfile,
+    @Param('id', { schema: workspaceIdSchema }) workspaceId: string,
+    @Body({ schema: workspaceActionSchema }) _body: unknown,
+  ) {
+    return this.workspaces.start(this.studentId(user), workspaceId);
+  }
+
+  @Post(':id/stop')
+  @HttpCode(HttpStatus.ACCEPTED)
+  @Header('Cache-Control', 'no-store')
+  stop(
+    @CurrentUser() user: AuthenticatedProfile,
+    @Param('id', { schema: workspaceIdSchema }) workspaceId: string,
+    @Body({ schema: workspaceActionSchema }) _body: unknown,
+  ) {
+    return this.workspaces.stop(this.studentId(user), workspaceId);
   }
 
   private studentId(user: AuthenticatedProfile): string {
